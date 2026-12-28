@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark" data-accent="aurora">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>SciTE Lite Browser</title>
+<style>
+:root{--font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;--accent-1:#6366f1;--accent-2:#8b5cf6;--accent-3:#06b6d4;--accent-grad:linear-gradient(135deg,var(--accent-1),var(--accent-2) 55%,var(--accent-3));--accent-soft:rgba(99,102,241,.18);--accent-glow:0 8px 24px rgba(99,102,241,.3);--editor-font-size:13px;--radius:14px;--t:.18s ease}
+[data-accent="aurora"]{--accent-1:#6366f1;--accent-2:#8b5cf6;--accent-3:#06b6d4;--accent-soft:rgba(99,102,241,.18)}
+[data-accent="sunset"]{--accent-1:#f97316;--accent-2:#ec4899;--accent-3:#eab308;--accent-soft:rgba(236,72,153,.18)}
+[data-accent="emerald"]{--accent-1:#10b981;--accent-2:#06b6d4;--accent-3:#3b82f6;--accent-soft:rgba(16,185,129,.18)}
+[data-accent="berry"]{--accent-1:#e11d48;--accent-2:#9333ea;--accent-3:#6366f1;--accent-soft:rgba(225,29,72,.18)}
+[data-accent="ocean"]{--accent-1:#0ea5e9;--accent-2:#2563eb;--accent-3:#4f46e5;--accent-soft:rgba(14,165,233,.18)}
+[data-theme="dark"]{--bg:#0b0e17;--surface:rgba(19,24,38,.9);--elevated:#171d2f;--input:#0f1422;--hover:rgba(255,255,255,.07);--border:rgba(255,255,255,.1);--text:#f1f5f9;--muted:#94a3b8;--code-bg:#0c101b;--gutter:#111625;--kw:#c084fc;--str:#34d399;--num:#fb923c;--com:#64748b;--tag:#38bdf8;--attr:#fbbf24;--amb1:rgba(99,102,241,.18);--amb2:rgba(236,72,153,.12)}
+[data-theme="light"]{--bg:#f4f6fb;--surface:rgba(255,255,255,.92);--elevated:#fff;--input:#eef2f9;--hover:rgba(15,23,42,.06);--border:rgba(15,23,42,.1);--text:#0f172a;--muted:#475569;--code-bg:#fbfcfe;--gutter:#f1f5f9;--kw:#7c3aed;--str:#059669;--num:#d97706;--com:#94a3b8;--tag:#0284c7;--attr:#be123c;--amb1:rgba(99,102,241,.1);--amb2:rgba(6,182,212,.09)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:var(--font-sans);background:var(--bg);color:var(--text);overflow:hidden}
+.shell{display:flex;flex-direction:column;height:100%;background:radial-gradient(circle at 10% 0%,var(--amb1),transparent 42%),radial-gradient(circle at 92% 100%,var(--amb2),transparent 40%),var(--bg)}
+.topbar{display:flex;flex-direction:column;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.accent-bar{height:3px;background:var(--accent-grad);background-size:200% 100%;animation:shimmer 10s linear infinite}
+@keyframes shimmer{0%{background-position:0 50%}100%{background-position:200% 50%}}
+.tabs-row{display:flex;align-items:center;gap:6px;padding:7px 8px 3px;overflow-x:auto;scrollbar-width:none}
+.tabs-row::-webkit-scrollbar{display:none}
+.brand{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:var(--accent-grad);color:#fff;font-size:12px;font-weight:700;flex-shrink:0;cursor:pointer}
+.tab-list{display:flex;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.tab-list::-webkit-scrollbar{display:none}
+.tab{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:10px;border:1px solid transparent;color:var(--muted);font-size:12px;font-weight:500;max-width:150px;min-width:78px;cursor:pointer;flex-shrink:0}
+.tab.active{background:var(--elevated);border-color:var(--border);color:var(--text)}
+.tab-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{font-size:9px;font-weight:700;padding:1px 4px;border-radius:4px;background:var(--accent-soft);color:var(--accent-1);text-transform:uppercase}
+.tab-x{border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;line-height:1;padding:0 2px}
+.nav-row{display:flex;align-items:center;gap:6px;padding:5px 8px 7px}
+.icon-btn{width:34px;height:34px;border-radius:10px;border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+.icon-btn:disabled{opacity:.35;pointer-events:none}
+.omnibar{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:var(--input);border:1px solid var(--border);border-radius:999px;padding:3px 5px 3px 12px}
+.omnibar input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:13px;padding:5px 2px}
+.go-btn{height:28px;padding:0 12px;border-radius:999px;border:0;background:var(--accent-grad);color:#fff;font-size:12px;font-weight:600;cursor:pointer}
+.viewport{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.pane{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column}
+.pane.active{display:flex}
+.home{padding:16px 14px 28px;max-width:920px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.hero{padding:20px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--border);position:relative;overflow:hidden}
+.hero h1{font-size:24px;font-weight:800;background:var(--accent-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px}
+.hero p{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px}
+.pill{display:inline-block;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-1);font-size:11px;font-weight:600;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 11px;border-radius:999px;border:1px solid var(--border);background:var(--elevated);color:var(--muted);font-size:12px;font-weight:600;cursor:pointer}
+.chip.active{background:var(--accent-grad);border-color:transparent;color:#fff}
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sec-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.mini-btn{padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--elevated);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.mini-btn.primary{background:var(--accent-grad);border-color:transparent;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:8px}
+.dial{display:flex;flex-direction:column;align-items:center;gap:7px;padding:12px 8px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);cursor:pointer;position:relative}
+.dial-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:14px;background:var(--accent-grad)}
+.dial-name{font-size:12px;font-weight:600;text-align:center}
+.fmt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
+.fmt-card{display:flex;align-items:center;gap:9px;padding:10px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border);cursor:pointer;color:var(--text);text-align:left}
+.fmt-ext{width:36px;height:36px;border-radius:9px;background:var(--accent-soft);color:var(--accent-1);font-family:var(--font-mono);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--border)}
+.tgroup{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.select{background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px;font-weight:600}
+.split{flex:1;min-height:0;display:grid;grid-template-columns:1fr;overflow:hidden}
+.split.prev{grid-template-columns:1fr 1fr}
+@media(max-width:720px){.split.prev{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.code-wrap{display:flex;min-height:0;background:var(--code-bg);overflow:hidden;border-right:1px solid var(--border)}
+.gutter{width:40px;padding:10px 6px;background:var(--gutter);color:var(--com);font-family:var(--font-mono);font-size:var(--editor-font-size);line-height:1.55;text-align:right;user-select:none;overflow:hidden;flex-shrink:0}
+.code-layer{position:relative;flex:1;min-width:0;overflow:auto}
+.code-hl,.code-in{margin:0;padding:10px 12px;font-family:var(--font-mono);font-size:var(--editor-font-size);line-height:1.55;white-space:pre;min-height:100%;min-width:100%;tab-size:2}
+.code-hl{pointer-events:none}
+.code-in{position:absolute;inset:0;width:100%;height:100%;background:transparent;color:transparent;caret-color:var(--accent-1);border:0;outline:0;resize:none}
+.tk-kw{color:var(--kw);font-weight:600}.tk-str{color:var(--str)}.tk-num{color:var(--num)}.tk-com{color:var(--com);font-style:italic}.tk-tag{color:var(--tag)}.tk-attr{color:var(--attr)}
+.preview{display:none;flex-direction:column;min-height:0;background:var(--elevated);overflow:auto}
+.split.prev .preview{display:flex}
+.prev-head{padding:5px 10px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.prev-body{flex:1;min-height:0;overflow:auto}
+.prev-frame{width:100%;height:100%;border:0;background:#fff}
+.md{padding:14px 16px;font-size:13.5px;line-height:1.6}
+.md h1{font-size:1.4em;margin-bottom:6px;background:var(--accent-grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.md h2{font-size:1.15em;margin:10px 0 4px;border-bottom:1px solid var(--border)}
+.md code{font-family:var(--font-mono);background:var(--accent-soft);color:var(--accent-1);padding:1px 4px;border-radius:4px}
+.md blockquote{border-left:3px solid var(--accent-1);padding-left:10px;color:var(--muted);margin:8px 0}
+.csv{width:100%;border-collapse:collapse;font-size:12px}
+.csv th,.csv td{padding:7px 9px;border:1px solid var(--border);text-align:left}
+.csv th{background:var(--accent-soft)}
+.web-notice{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--border);font-size:11.5px;color:var(--muted)}
+.statusbar{display:flex;justify-content:space-between;padding:4px 10px;background:var(--surface);border-top:1px solid var(--border);font-size:10.5px;font-family:var(--font-mono);color:var(--muted);flex-shrink:0}
+.bnav{display:none;justify-content:space-around;padding:6px 4px;background:var(--surface);border-top:1px solid var(--border);flex-shrink:0}
+@media(max-width:680px){.bnav{display:flex}.desk{display:none}}
+.bnav button{background:transparent;border:0;color:var(--muted);font-size:10px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px;border-radius:8px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(5,8,15,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+.modal.open{display:flex}
+.mcard{width:100%;max-width:400px;background:var(--elevated);border:1px solid var(--border);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.sw.active{border-color:var(--text)}
+.finput{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:var(--input);color:var(--text);font-size:13px}
+.toast{position:fixed;bottom:68px;left:50%;transform:translateX(-50%);background:var(--elevated);color:var(--text);border:1px solid var(--border);padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="accent-bar"></div>
+    <div class="tabs-row">
+      <div class="brand" id="brandBtn">⚡ SciTE Lite</div>
+      <div class="tab-list" id="tabList"></div>
+      <button class="icon-btn" id="newTabBtn" title="Tab Baru">＋</button>
+    </div>
+    <div class="nav-row">
+      <button class="icon-btn desk" id="backBtn">‹</button>
+      <button class="icon-btn desk" id="fwdBtn">›</button>
+      <button class="icon-btn desk" id="homeBtn">⌂</button>
+      <form class="omnibar" id="omniForm">
+        <input id="omniIn" autocomplete="off" placeholder="Ketik URL atau cari di web..."/>
+        <button class="go-btn" id="goBtn" type="submit">Buka</button>
+      </form>
+      <button class="icon-btn" id="openBtn" title="Buka File">📂</button>
+      <button class="icon-btn" id="themeBtn" title="Tema">🌙</button>
+      <button class="icon-btn" id="setBtn" title="Pengaturan">⚙️</button>
+    </div>
+  </header>
+  <input id="fileIn" type="file" style="display:none" accept=".html,.htm,.css,.js,.ts,.json,.md,.xml,.svg,.csv,.py,.txt"/>
+
+  <main class="viewport">
+    <section class="pane active" id="homePane">
+      <div class="home">
+        <div class="hero">
+          <span class="pill" data-i18n="pill">⚡ Tanpa API Key • Ultra Ringan</span>
+          <h1>SciTE Lite Browser</h1>
+          <p data-i18n="sub">Browser online & penampil multi-format ringan seperti SciTE untuk Android. Tema gelap/terang, gradien modern, multi-bahasa.</p>
+          <div class="chips" id="engRow">
+            <button type="button" class="chip active" data-eng="ddg">DuckDuckGo</button>
+            <button type="button" class="chip" data-eng="google">Google</button>
+            <button type="button" class="chip" data-eng="wiki">Wikipedia</button>
+            <button type="button" class="chip" data-eng="mdn">MDN</button>
+          </div>
+        </div>
+        <div>
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="bmTitle">Bookmark Cepat</span>
+            <button class="mini-btn" id="addBmBtn">+ Tambah</button>
+          </div>
+          <div class="grid" id="dialGrid"></div>
+        </div>
+        <div>
+          <div class="sec-head">
+            <span class="sec-title" data-i18n="fmtTitle">Editor Multi-Format (SciTE)</span>
+            <button class="mini-btn" id="openBtn2">📂 Buka File HP</button>
+          </div>
+          <div class="fmt-grid" id="fmtGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="webPane">
+      <div class="web-notice">
+        <span data-i18n="webNote">Pratinjau web dalam tab. Jika kosong, tekan Buka Eksternal.</span>
+        <div class="tgroup">
+          <button class="mini-btn" id="bmCurBtn">★ Simpan</button>
+          <a class="mini-btn primary" id="extLink" href="#" target="_blank" rel="noopener noreferrer">↗ Buka Tab Asli</a>
+        </div>
+      </div>
+      <iframe id="webFrame" style="flex:1;width:100%;border:0;background:#fff" sandbox="allow-scripts allow-forms allow-popups"></iframe>
+    </section>
+
+    <section class="pane" id="edPane">
+      <div class="toolbar">
+        <div class="tgroup">
+          <select class="select" id="fmtSel">
+            <option value="html">HTML</option><option value="markdown">Markdown</option>
+            <option value="json">JSON</option><option value="javascript">JavaScript</option>
+            <option value="css">CSS</option><option value="xml">XML/SVG</option>
+            <option value="csv">CSV</option><option value="python">Python</option>
+            <option value="text">Text</option>
+          </select>
+          <button class="mini-btn" id="fmtBtn">✨ Rapikan</button>
+          <button class="mini-btn" id="prevBtn">👁 Pratinjau</button>
+        </div>
+        <div class="tgroup">
+          <button class="mini-btn" id="copyBtn">📋 Salin</button>
+          <button class="mini-btn primary" id="dlBtn">⬇ Unduh</button>
+        </div>
+      </div>
+      <div class="split prev" id="split">
+        <div class="code-wrap">
+          <div class="gutter" id="gutter">1</div>
+          <div class="code-layer">
+            <pre class="code-hl" id="codeHl"></pre>
+            <textarea class="code-in" id="codeIn" spellcheck="false"></textarea>
+          </div>
+        </div>
+        <div class="preview">
+          <div class="prev-head"><span>Pratinjau Langsung</span><span class="badge" id="prevBadge">HTML</span></div>
+          <div class="prev-body" id="prevBody"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="stLeft">● Siap • HOME</span>
+    <span id="stRight">UTF-8 • ID</span>
+  </footer>
+
+  <nav class="bnav">
+    <button id="mBack">‹<span>Kembali</span></button>
+    <button id="mFwd">›<span>Maju</span></button>
+    <button id="mHome">⌂<span>Beranda</span></button>
+    <button id="mTab">＋<span>Tab</span></button>
+    <button id="mSet">⚙️<span>Tema</span></button>
+  </nav>
+</div>
+
+<div class="modal" id="setModal">
+  <div class="mcard">
+    <div class="sec-head" style="margin:0"><strong style="font-size:15px">Tema & Bahasa</strong><button class="icon-btn" id="closeSet">✕</button></div>
+    <div class="chips">
+      <button class="chip" data-th="dark">🌙 Gelap</button>
+      <button class="chip" data-th="light">☀️ Terang</button>
+    </div>
+    <div class="swatches">
+      <button class="sw active" data-ac="aurora" style="background:linear-gradient(135deg,#6366f1,#8b5cf6,#06b6d4)"></button>
+      <button class="sw" data-ac="sunset" style="background:linear-gradient(135deg,#f97316,#ec4899,#eab308)"></button>
+      <button class="sw" data-ac="emerald" style="background:linear-gradient(135deg,#10b981,#06b6d4,#3b82f6)"></button>
+      <button class="sw" data-ac="berry" style="background:linear-gradient(135deg,#e11d48,#9333ea,#6366f1)"></button>
+      <button class="sw" data-ac="ocean" style="background:linear-gradient(135deg,#0ea5e9,#2563eb,#4f46e5)"></button>
+    </div>
+    <select class="finput" id="langSel">
+      <option value="id">🇮🇩 Bahasa Indonesia</option>
+      <option value="en">🇺🇸 English</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="ja">🇯🇵 日本語</option>
+      <option value="ar">🇸🇦 العربية (RTL)</option>
+    </select>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:12px;color:var(--muted)">Font</span>
+      <input type="range" id="fsRange" min="11" max="20" value="13" style="flex:1;accent-color:var(--accent-1)"/>
+      <span id="fsVal" style="font-size:12px;font-family:var(--font-mono)">13px</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="bmModal">
+  <div class="mcard">
+    <div class="sec-head" style="margin:0"><strong>Tambah Bookmark</strong><button class="icon-btn" id="closeBm">✕</button></div>
+    <input class="finput" id="bmName" placeholder="Nama situs"/>
+    <input class="finput" id="bmUrl" placeholder="https://contoh.com"/>
+    <button class="go-btn" id="saveBm" style="height:36px;border-radius:10px">Simpan</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(()=>{
+const I18N={
+  id:{dir:'ltr',ph:'Ketik URL atau cari di web...',go:'Buka',pill:'⚡ Tanpa API Key • Ultra Ringan',sub:'Browser online & penampil multi-format ringan seperti SciTE untuk Android. Tema gelap/terang, gradien modern, multi-bahasa.',bmTitle:'Bookmark Cepat',fmtTitle:'Editor Multi-Format (SciTE)',webNote:'Pratinjau web dalam tab. Jika kosong, tekan Buka Eksternal.',tab:'Beranda'},
+  en:{dir:'ltr',ph:'Enter URL or search...',go:'Go',pill:'⚡ Zero API Key • Ultra Light',sub:'SciTE-light online browser and multi-format viewer for Android with dark/light gradient themes and multiple languages.',bmTitle:'Quick Bookmarks',fmtTitle:'Multi-Format Editor (SciTE)',webNote:'In-tab preview. Tap Open External if blocked.',tab:'Home'},
+  es:{dir:'ltr',ph:'URL o búsqueda...',go:'Ir',pill:'⚡ Sin API Key • Ultra Ligero',sub:'Navegador ligero como SciTE para Android con temas oscuros, claros y degradados.',bmTitle:'Marcadores',fmtTitle:'Editor Multiformato',webNote:'Vista previa. Usa Abrir fuera si se bloquea.',tab:'Inicio'},
+  fr:{dir:'ltr',ph:'URL ou recherche...',go:'Aller',pill:'⚡ Sans Clé API • Ultra Léger',sub:'Navigateur léger comme SciTE pour Android avec thèmes dégradés.',bmTitle:'Favoris',fmtTitle:'Éditeur Multi-Format',webNote:'Aperçu intégré. Utilisez le lien externe si bloqué.',tab:'Accueil'},
+  ja:{dir:'ltr',ph:'URLまたは検索...',go:'移動',pill:'⚡ APIキー不要 • 超軽量',sub:'SciTEのように軽量なAndroid向けブラウザ＆マルチフォーマットビューア。',bmTitle:'ブックマーク',fmtTitle:'マルチフォーマットエディタ',webNote:'表示されない場合は外部で開いてください。',tab:'ホーム'},
+  ar:{dir:'rtl',ph:'أدخل الرابط أو ابحث...',go:'انتقال',pill:'⚡ بدون API • خفيف جداً',sub:'متصفح خفيف مثل SciTE لأندرويد مع سمات داكنة وفاتحة وتدرجات.',bmTitle:'إشارات سريعة',fmtTitle:'محرر متعدد الصيغ',webNote:'افتح خارجياً إذا تم حظر التضمين.',tab:'الرئيسية'}
+};
+const FMTS=[
+  {id:'html',ext:'HTML',n:'HTML5',d:'Live preview',f:'index.html',s:`<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;background:linear-gradient(135deg,#6366f1,#ec4899);color:#fff;border-radius:14px"><h2>Halo SciTE Lite!</h2><p>Edit kode untuk pratinjau langsung.</p></body></html>`},
+  {id:'markdown',ext:'MD',n:'Markdown',d:'Notes',f:'catatan.md',s:`# Catatan SciTE Lite\n\nRingan **tanpa API key**.\n\n## Fitur\n- Multi-bahasa\n- Tema Gelap/Terang & Gradien\n> Siap di Android!`},
+  {id:'json',ext:'JSON',n:'JSON',d:'Beautify',f:'data.json',s:`{"app":"SciTE Lite","android":true,"apiKey":false,"themes":["dark","light","gradient"]}`},
+  {id:'javascript',ext:'JS',n:'JavaScript',d:'Script',f:'app.js',s:`const hello = name => "Halo, " + name;\nconsole.log(hello("Android"));`},
+  {id:'css',ext:'CSS',n:'CSS3',d:'Style',f:'style.css',s:`.card{padding:20px;border-radius:14px;background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff}`},
+  {id:'xml',ext:'SVG',n:'XML/SVG',d:'Vector',f:'logo.svg',s:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100"><defs><linearGradient id="g"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><rect width="200" height="100" rx="18" fill="url(#g)"/><text x="58" y="58" fill="#fff" font-family="sans-serif" font-weight="700" font-size="24">SciTE</text></svg>`},
+  {id:'csv',ext:'CSV',n:'CSV',d:'Table',f:'data.csv',s:`Format,Ekstensi,Status\nHTML,.html,Aktif\nJSON,.json,Aktif\nMarkdown,.md,Aktif`},
+  {id:'python',ext:'PY',n:'Python',d:'Code',f:'main.py',s:`def halo(nama):\n    return f"Halo {nama}!"\nprint(halo("Android"))`}
+];
+const ENG={ddg:'https://duckduckgo.com/?q=',google:'https://www.google.com/search?q=',wiki:'https://id.wikipedia.org/wiki/Special:Search?search=',mdn:'https://developer.mozilla.org/en-US/search?q='};
+const DEF_BM=[
+  {n:'Wikipedia',u:'https://id.wikipedia.org',l:'W',c:'linear-gradient(135deg,#6366f1,#3b82f6)'},
+  {n:'DuckDuckGo',u:'https://duckduckgo.com',l:'D',c:'linear-gradient(135deg,#f97316,#ef4444)'},
+  {n:'MDN Docs',u:'https://developer.mozilla.org',l:'M',c:'linear-gradient(135deg,#0ea5e9,#6366f1)'},
+  {n:'GitHub',u:'https://github.com',l:'G',c:'linear-gradient(135deg,#334155,#0f172a)'}
+];
+const $=id=>document.getElementById(id);
+let S={theme:'dark',accent:'aurora',lang:'id',fs:13,eng:'ddg',bm:[...DEF_BM],prev:true,tabs:[],cur:null};
+try{const p=JSON.parse(localStorage.getItem('scite_lite_v1')||'null');if(p)Object.assign(S,p,{tabs:[],cur:null})}catch(e){}
+const save=()=>{try{localStorage.setItem('scite_lite_v1',JSON.stringify({theme:S.theme,accent:S.accent,lang:S.lang,fs:S.fs,eng:S.eng,bm:S.bm}))}catch(e){}};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const toast=m=>{const el=$('toast');el.textContent=m;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)};
+const hl=(c,f)=>{let o=esc(c);if(f==='html'||f==='xml')return o.replace(/(&lt;\/?[a-zA-Z0-9:-]+)/g,'<span class="tk-tag">$1</span>').replace(/(".*?")/g,'<span class="tk-str">$1</span>');if(f==='json')return o.replace(/(".*?"(?=\s*:))/g,'<span class="tk-attr">$1</span>').replace(/:\s*(".*?")/g,': <span class="tk-str">$1</span>').replace(/\b(true|false|null)\b/g,'<span class="tk-kw">$1</span>');if(f==='markdown')return o.replace(/^(#{1,6}\s.*)$/gm,'<span class="tk-tag">$1</span>').replace(/(\*\*.*?\*\*)/g,'<span class="tk-kw">$1</span>');return o.replace(/(\/\/.*$|#.*$)/gm,'<span class="tk-com">$1</span>').replace(/(".*?"|'.*?')/g,'<span class="tk-str">$1</span>').replace(/\b(const|let|var|function|return|def|if|else|for|print|import|class)\b/g,'<span class="tk-kw">$1</span>')};
+const mdRender=t=>'<div class="md">'+esc(t).replace(/^## (.*)$/gm,'<h2>$1</h2>').replace(/^# (.*)$/gm,'<h1>$1</h1>').replace(/\*\*(.*?)\*\*/g,'<b>$1</b>').replace(/^&gt; (.*)$/gm,'<blockquote>$1</blockquote>').replace(/\n/g,'<br/>')+'</div>';
+const csvRender=t=>{const r=t.trim().split(/\r?\n/).map(l=>l.split(','));return '<div style="padding:10px;overflow:auto"><table class="csv"><tr>'+r[0].map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+r.slice(1).map(x=>'<tr>'+x.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table></div>'};
+
+let tid=1;
+const mkTab=(type='home',o={})=>{const e={type,url:o.url||'',title:o.title||I18N[S.lang].tab,fmt:o.fmt||'html',content:o.content||'',fn:o.fn||'file.txt'};return{id:'t'+(tid++),...e,h:[{...e}],hi:0}};
+const cur=()=>S.tabs.find(t=>t.id===S.cur)||S.tabs[0];
+const pushH=t=>{t.h=t.h.slice(0,t.hi+1);t.h.push({type:t.type,url:t.url,title:t.title,fmt:t.fmt,content:t.content,fn:t.fn});t.hi=t.h.length-1};
+
+function applyUI(){
+  document.documentElement.dataset.theme=S.theme;
+  document.documentElement.dataset.accent=S.accent;
+  document.documentElement.style.setProperty('--editor-font-size',S.fs+'px');
+  $('fsRange').value=S.fs;$('fsVal').textContent=S.fs+'px';
+  $('themeBtn').textContent=S.theme==='dark'?'🌙':'☀️';
+  const t=I18N[S.lang]||I18N.id;
+  document.documentElement.dir=t.dir;document.documentElement.lang=S.lang;
+  $('omniIn').placeholder=t.ph;$('goBtn').textContent=t.go;$('langSel').value=S.lang;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(t[k])el.textContent=t[k]});
+  document.querySelectorAll('[data-th]').forEach(b=>b.classList.toggle('active',b.dataset.th===S.theme));
+  document.querySelectorAll('[data-ac]').forEach(b=>b.classList.toggle('active',b.dataset.ac===S.accent));
+  document.querySelectorAll('[data-eng]').forEach(b=>b.classList.toggle('active',b.dataset.eng===S.eng));
+  $('stRight').textContent='UTF-8 • '+S.lang.toUpperCase();
+}
+function renderBm(){
+  const g=$('dialGrid');g.innerHTML='';
+  S.bm.forEach(b=>{const d=document.createElement('div');d.className='dial';d.innerHTML=`<div class="dial-icon" style="background:${b.c}">${esc(b.l)}</div><div class="dial-name">${esc(b.n)}</div>`;d.onclick=()=>nav(b.u,b.n);g.appendChild(d)});
+}
+function renderFmts(){
+  const g=$('fmtGrid');g.innerHTML='';
+  FMTS.forEach(f=>{const b=document.createElement('button');b.className='fmt-card';b.innerHTML=`<div class="fmt-ext">${f.ext}</div><div><strong style="font-size:12.5px;display:block">${f.n}</strong><span style="font-size:11px;color:var(--muted)">${f.d}</span></div>`;b.onclick=()=>openEd(f.f,f.id,f.s);g.appendChild(b)});
+}
+function renderPreview(t){
+  $('prevBadge').textContent=t.fmt.toUpperCase();
+  $('split').classList.toggle('prev',S.prev);
+  if(!S.prev)return;
+  const pb=$('prevBody');
+  if(t.fmt==='html'){pb.innerHTML='';const f=document.createElement('iframe');f.className='prev-frame';f.sandbox='allow-scripts';f.srcdoc=t.content;pb.appendChild(f)}
+  else if(t.fmt==='xml'&&t.content.includes('<svg'))pb.innerHTML=`<div style="padding:18px;text-align:center">${t.content}</div>`;
+  else if(t.fmt==='markdown')pb.innerHTML=mdRender(t.content);
+  else if(t.fmt==='csv')pb.innerHTML=csvRender(t.content);
+  else pb.innerHTML=`<pre style="padding:12px;font-family:var(--font-mono);font-size:12px;white-space:pre-wrap">${hl(t.content,t.fmt)}</pre>`;
+}
+function render(){
+  const tl=$('tabList');tl.innerHTML='';
+  S.tabs.forEach(tab=>{
+    const el=document.createElement('div');el.className='tab'+(tab.id===S.cur?' active':'');
+    el.innerHTML=(tab.type==='editor'?`<span class="badge">${tab.fmt.slice(0,3)}</span>`:'')+`<span class="tab-title">${esc(tab.title)}</span><button class="tab-x">×</button>`;
+    el.onclick=e=>{if(e.target.classList.contains('tab-x')){closeTab(tab.id);return}S.cur=tab.id;render()};
+    tl.appendChild(el);
+  });
+  const t=cur();if(!t)return;
+  $('homePane').classList.toggle('active',t.type==='home');
+  $('webPane').classList.toggle('active',t.type==='web');
+  $('edPane').classList.toggle('active',t.type==='editor');
+  if(t.type==='home'){$('omniIn').value='';$('stLeft').textContent='● Siap • HOME'}
+  else if(t.type==='web'){$('omniIn').value=t.url;$('extLink').href=t.url;if($('webFrame').src!==t.url)$('webFrame').src=t.url;$('stLeft').textContent='● WEB'}
+  else{$('omniIn').value='file://'+t.fn;$('fmtSel').value=t.fmt;$('codeIn').value=t.content;$('codeHl').innerHTML=hl(t.content,t.fmt);$('gutter').textContent=Array.from({length:Math.max(1,t.content.split('\n').length)},(_,i)=>i+1).join('\n');renderPreview(t);$('stLeft').textContent='● SCITE • '+t.fmt.toUpperCase()}
+}
+function nav(raw,title){
+  const v=raw.trim();if(!v)return;
+  const u=/^https?:\/\//i.test(v)?v:(/^[\w-]+\.[\w-]+/.test(v)&&!v.includes(' ')?'https://'+v:ENG[S.eng]+encodeURIComponent(v));
+  const t=cur();t.type='web';t.url=u;t.title=title||u.replace(/^https?:\/\//,'').split('/')[0];pushH(t);render();
+}
+function openEd(fn,fmt,content){const t=cur();t.type='editor';t.fn=fn;t.title=fn;t.fmt=fmt;t.content=content;pushH(t);render()}
+function closeTab(id){if(S.tabs.length<=1){const t=S.tabs[0];t.type='home';t.title=I18N[S.lang].tab;pushH(t);render();return}const i=S.tabs.findIndex(x=>x.id===id);S.tabs.splice(i,1);if(S.cur===id)S.cur=S.tabs[Math.max(0,i-1)].id;render()}
+function goH(d){const t=cur();const n=t.hi+d;if(n<0||n>=t.h.length)return;t.hi=n;Object.assign(t,t.h[n]);render()}
+
+$('omniForm').onsubmit=e=>{e.preventDefault();nav($('omniIn').value)};
+const addTab=()=>{const nt=mkTab();S.tabs.push(nt);S.cur=nt.id;render()};
+$('newTabBtn').onclick=addTab;$('mTab').onclick=addTab;
+$('backBtn').onclick=()=>goH(-1);$('mBack').onclick=()=>goH(-1);
+$('fwdBtn').onclick=()=>goH(1);$('mFwd').onclick=()=>goH(1);
+const goHome=()=>{const t=cur();t.type='home';t.title=I18N[S.lang].tab;pushH(t);render()};
+$('homeBtn').onclick=goHome;$('mHome').onclick=goHome;$('brandBtn').onclick=goHome;
+$('engRow').onclick=e=>{const b=e.target.closest('[data-eng]');if(!b)return;S.eng=b.dataset.eng;save();applyUI()};
+const trigF=()=>$('fileIn').click();$('openBtn').onclick=trigF;$('openBtn2').onclick=trigF;
+$('fileIn').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{const ext=f.name.split('.').pop().toLowerCase();const m={html:'html',htm:'html',md:'markdown',json:'json',js:'javascript',css:'css',xml:'xml',svg:'xml',csv:'csv',py:'python'};openEd(f.name,m[ext]||'text',String(ev.target.result||''))};r.readAsText(f);e.target.value=''};
+$('codeIn').oninput=()=>{const t=cur();t.content=$('codeIn').value;$('codeHl').innerHTML=hl(t.content,t.fmt);$('gutter').textContent=Array.from({length:Math.max(1,t.content.split('\n').length)},(_,i)=>i+1).join('\n');renderPreview(t)};
+$('codeIn').onscroll=()=>{$('gutter').scrollTop=$('codeIn').scrollTop;$('codeHl').scrollTop=$('codeIn').scrollTop;$('codeHl').scrollLeft=$('codeIn').scrollLeft};
+$('fmtSel').onchange=()=>{const t=cur();t.fmt=$('fmtSel').value;$('codeHl').innerHTML=hl(t.content,t.fmt);renderPreview(t);render()};
+$('prevBtn').onclick=()=>{S.prev=!S.prev;renderPreview(cur())};
+$('fmtBtn').onclick=()=>{const t=cur();try{t.content=t.fmt==='json'?JSON.stringify(JSON.parse(t.content),null,2):t.content.trim();$('codeIn').value=t.content;$('codeHl').innerHTML=hl(t.content,t.fmt);renderPreview(t);toast('Kode dirapikan')}catch(e){toast('Format tidak valid')}};
+$('copyBtn').onclick=()=>{navigator.clipboard?.writeText($('codeIn').value).then(()=>toast('Tersalin!')).catch(()=>toast('Tersalin!'))};
+$('dlBtn').onclick=()=>{const t=cur();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t.content],{type:'text/plain'}));a.download=t.fn;a.click()};
+$('themeBtn').onclick=()=>{S.theme=S.theme==='dark'?'light':'dark';save();applyUI()};
+$('setBtn').onclick=()=>$('setModal').classList.add('open');$('mSet').onclick=()=>$('setModal').classList.add('open');
+$('closeSet').onclick=()=>$('setModal').classList.remove('open');
+document.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;save();applyUI()});
+document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{S.accent=b.dataset.ac;save();applyUI()});
+$('langSel').onchange=e=>{S.lang=e.target.value;save();applyUI();render()};
+$('fsRange').oninput=e=>{S.fs=Number(e.target.value);save();applyUI()};
+$('addBmBtn').onclick=()=>$('bmModal').classList.add('open');
+$('closeBm').onclick=()=>$('bmModal').classList.remove('open');
+$('saveBm').onclick=()=>{const n=$('bmName').value.trim();let u=$('bmUrl').value.trim();if(!n||!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;S.bm.push({n,u,l:n.slice(0,2).toUpperCase(),c:'var(--accent-grad)'});save();renderBm();$('bmModal').classList.remove('open');toast('Bookmark disimpan')};
+$('bmCurBtn').onclick=()=>{const t=cur();if(t.type!=='web')return;S.bm.push({n:t.title,u:t.url,l:t.title.slice(0,2).toUpperCase(),c:'var(--accent-grad)'});save();renderBm();toast('Bookmark disimpan')};
+
+applyUI();renderBm();renderFmts();const f=mkTab();S.tabs=[f];S.cur=f.id;render();
+})();
+</script>
+</body>
+</html>
